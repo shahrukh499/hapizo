@@ -1,0 +1,54 @@
+"use client";
+import { IconButton } from "@mui/material";
+import React from "react";
+import CloseIcon from "@mui/icons-material/Close";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { API_CONFIG, getApiUrl } from "@/app/utils/apiConfig";
+import { useDispatch } from "react-redux";
+import { showSnackbar } from "../snackbar/snackbarSlice"; // if you still want snackbar from Redux
+
+function DeleteButton({ id }) {
+  const queryClient = useQueryClient();
+  const dispatch = useDispatch();
+
+  const deleteCartItem = async (cartId) => {
+    const apiUri = getApiUrl(`${API_CONFIG.ENDPOINTS.ADDTOCART}/${cartId}`);
+    const requestOptions = API_CONFIG.createRequestOptions(
+      API_CONFIG.HTTP_METHODS.DELETE
+    );
+
+    const response = await fetch(apiUri, requestOptions);
+    const data = await response.json();
+
+    if (data.status !== API_CONFIG.STATUS_CODES.SUCCESS) {
+      throw new Error(data.message || "Failed to delete item");
+    }
+
+    return data;
+  };
+
+  const mutation = useMutation({
+    mutationFn: deleteCartItem,
+    onSuccess: (data) => {
+      // ✅ show success message
+      dispatch(showSnackbar({ message: data.message, variant: "success" }));
+      // ✅ refetch cart items
+      queryClient.invalidateQueries({ queryKey: ["cartItems"] });
+    },
+    onError: (error) => {
+      dispatch(showSnackbar({ message: error.message, variant: "error" }));
+    },
+  });
+
+  return (
+    <IconButton
+      onClick={() => mutation.mutate(id)}
+      sx={{ p: "3px", display: "flex", justifyContent: "end" }}
+      disabled={mutation.isPending}
+    >
+      <CloseIcon fontSize="small" />
+    </IconButton>
+  );
+}
+
+export default DeleteButton;

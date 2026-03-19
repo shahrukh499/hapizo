@@ -1,0 +1,399 @@
+"use client";
+
+import { API_CONFIG, getApiUrl } from "@/app/utils/apiConfig";
+import { usePathname } from "next/navigation";
+import React, { useEffect, useMemo, useState } from "react";
+import ProductDetailsImages from "../ProductDetailsImages";
+import {
+  Rating,
+  Skeleton,
+  ToggleButton,
+  ToggleButtonGroup,
+  Tooltip,
+} from "@mui/material";
+import AddCartsButton from "@/app/components/products/AddCartsButton";
+import Image from "next/image";
+import DOMPurify from "dompurify";
+import ProductMoreDetails from "@/app/components/ProductMoreDetails";
+import WishlistButton from "@/app/components/products/WishlistButton";
+import DetailsTab from "@/app/components/DetailsTab";
+import { useQuery } from "@tanstack/react-query";
+
+function ProductDetails() {
+  // State management
+  const [products, setProducts] = useState(null);
+  const [size, setSize] = useState(null);
+  const [color, setColor] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // Get product slug from URL
+  const slug = usePathname();
+  const productUrl = slug.split("/")[2];
+
+  // Data fetching
+  useEffect(() => {
+    const fetchProductDetails = async () => {
+      setIsLoading(true);
+      setError(null);
+
+      try {
+        const apiUri = getApiUrl(
+          `${API_CONFIG.ENDPOINTS.PRODUCTDETAILS}/${productUrl}`
+        );
+        const requestOptions = API_CONFIG.createRequestOptions(
+          API_CONFIG.HTTP_METHODS.GET
+        );
+
+        const response = await fetch(apiUri, requestOptions);
+
+        /* if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        } */
+
+        const data = await response.json();
+
+        if (data.status === API_CONFIG.STATUS_CODES.SUCCESS) {
+          setProducts(data);
+
+          // COLOR: auto-select if only one color
+          if (
+            Array.isArray(data.product?.colors) &&
+            data.product.colors.length === 1 &&
+            data.product.colors[0].name
+          ) {
+            setColor(data.product.colors[0].name);
+          }
+
+          // SIZE: auto-select if only one size and it's "one size"
+          if (
+            Array.isArray(data.product?.sizes) &&
+            data.product.sizes.length === 1 &&
+            data.product.sizes[0].label &&
+            data.product.sizes[0].label.replace(/\s+/g, '').toLowerCase() === "onesize"
+          ) {
+            setSize(data.product.sizes[0].label); // set to the exact label
+          }
+        } else {
+          setError("Product not found");
+        }
+      } catch (error) {
+        console.error("Fetch error:", error.message);
+        setError(error.message);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchProductDetails();
+  }, [productUrl]);
+
+  const handleProdutsReview = async () => {
+    const apiUri = getApiUrl(`${API_CONFIG.ENDPOINTS.REVIEW}/${productUrl}/reviews`);
+    const requestOptions = API_CONFIG.createRequestOptions(
+      API_CONFIG.HTTP_METHODS.GET
+    );
+
+    const response = await fetch(apiUri, requestOptions);
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to fetch products");
+    }
+
+    return data;
+  };
+
+  const { data: review, isLoading : revLoading } = useQuery({
+    queryKey: ["review"],
+    queryFn: handleProdutsReview,
+    refetchOnWindowFocus: false,
+  });
+
+  // Event handlers
+  const handleSizeSelection = (event, newSize) => {
+    if (newSize !== null) {
+      setSize(newSize);
+    }
+  };
+
+  //button style
+  const btnStyle = {
+    color: '#ffffff',
+    backgroundColor: '#313647',
+    border: '0',
+    width: '100%',
+    display: 'flex',
+    alignItems: 'start',
+    gap: '5px',
+    padding: '10px 10px',
+    textTransform: 'capitalize'
+  }
+
+  // Helper functions
+  const renderPriceSection = () => (
+    <div className="flex items-center gap-x-2">
+      <span className="text-[25px] font-semibold">
+        ₹{products?.product.price}
+      </span>
+      <span className="text-gray-400 line-through">
+        ₹{parseInt(products?.product.price * (products?.product.discount / 100) + products?.product.price)}
+      </span>
+      <span className="bg-[#313647] text-[#ffffff] text-[13px] font-semibold pt-[3px] px-4 rounded-br-full">
+        {products?.product.discount}% OFF
+      </span>
+    </div>
+  );
+
+  const sanitizedDescription = useMemo(() => {
+    if (!products?.product?.description) return "";
+    return DOMPurify.sanitize(products.product.description);
+  }, [products?.product?.description]);
+
+  const renderColorSelector = () => {
+    if (!products?.product.colors) return null;
+
+    return (
+      <div className="max-w-full">
+        <p className="text-[15px] mb-2 uppercase font-semibold">More Colors</p>
+        <div className="flex gap-2">
+          {products.product.colors.map((clr, idx) => (
+            <div key={clr._id || idx} className="flex flex-col items-center">
+              <Tooltip title={clr.name} placement="top-start">
+                <button
+                  type="button"
+                  onClick={() => setColor(clr.name)}
+                  style={{
+                    outline: color === clr.name ? '2px solid #313647' : '1px solid #bdbdbd',
+                    borderRadius: '5px',
+                    width: 50,
+                    height: 50,
+                    background: `url(${clr.image}) center/cover, #fff`,
+                    border: 'none',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: color === clr.name ? '0 0 0 2px #313647' : 'none',
+                  }}
+                  aria-label={clr.name}
+                >
+                  <span className="sr-only">{clr.name}</span>
+                </button>
+              </Tooltip>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
+  const renderSizeSelector = () => (
+    <div className="max-w-full">
+      <p className="text-[15px] mb-2 uppercase font-semibold">Select Size</p>
+      <ToggleButtonGroup
+        value={size}
+        exclusive
+        onChange={handleSizeSelection}
+        aria-label="size selection"
+      >
+        {products?.product.sizes.map((ele, i) => (
+          <ToggleButton
+            key={i}
+            value={ele.label}
+            aria-label={ele.label}
+            disabled={!ele.available}
+            sx={{
+              px: 3,
+              py: 1,
+              mr: 1,
+              border: '1px solid',
+              borderLeft: '1px solid #bdbdbd !important',
+              borderColor: 'grey.400',
+              borderRadius: 0,
+              textTransform: 'uppercase',
+              fontWeight: 'bold',
+              color: ele.available ? 'text.primary' : 'grey.500',
+              '&.Mui-selected': {
+                backgroundColor: '#313647',
+                color: '#fff',
+                borderRadius: '5px',
+                '&:hover': {
+                  backgroundColor: '#313647',
+                },
+              },
+              '&:hover': {
+                backgroundColor: 'grey.100',
+              },
+              '&.Mui-disabled': {
+                borderColor: 'grey.300',
+                cursor: 'not-allowed',
+                borderRadius: '0px'
+              },
+            }}
+          >
+            {ele.label}
+          </ToggleButton>
+        ))}
+      </ToggleButtonGroup>
+    </div>
+  );
+
+  const renderActionButtons = () => (
+    <div className="max-w-full w-[500px] flex items-center gap-x-1">
+      <AddCartsButton
+        products={products?.product?._id}
+        stock={products?.product?.stock}
+        productSize={size}
+        productColor={color}
+        disabled={(!!products?.product.colors && !color) || !size} // Require color if colors exist; otherwise as before
+        btnStyle={btnStyle}
+      />
+      <WishlistButton productId={products?.product?._id} />
+    </div>
+  );
+
+  // Loading and error states
+  if (isLoading) {
+    return (
+      <section className="py-6">
+        <div className="container mx-auto px-2 md:px-12">
+          <div className="flex flex-wrap gap-y-3">
+            <div className="w-full lg:w-[50%] px-1.5">
+              <Skeleton variant="rectangular" sx={{ maxWidth: '100%' }} width={1000} height={550} />
+            </div>
+            <div className="w-full lg:w-[50%] px-1.5">
+              <Skeleton variant="text" sx={{ fontSize: '2rem', maxWidth: '100%' }} />
+              <Skeleton variant="text" sx={{ fontSize: '1rem', maxWidth: '30%' }} />
+              <Skeleton variant="text" sx={{ fontSize: '1.5rem', maxWidth: '20%' }} />
+              <Skeleton variant="text" sx={{ fontSize: '1rem', maxWidth: '100%' }} />
+              <Skeleton variant="text" sx={{ fontSize: '1rem', maxWidth: '100%' }} />
+              <Skeleton variant="text" sx={{ fontSize: '1rem', maxWidth: '100%' }} />
+              <Skeleton variant="text" sx={{ fontSize: '3rem', maxWidth: '30%' }} />
+              <div className="flex items-center w-full gap-x-1">
+                <Skeleton variant="rectangular" sx={{ maxWidth: '100%' }} width={40} height={40} />
+                <Skeleton variant="rectangular" sx={{ maxWidth: '100%' }} width={40} height={40} />
+                <Skeleton variant="rectangular" sx={{ maxWidth: '100%' }} width={40} height={40} />
+                <Skeleton variant="rectangular" sx={{ maxWidth: '100%' }} width={40} height={40} />
+                <Skeleton variant="rectangular" sx={{ maxWidth: '100%' }} width={40} height={40} />
+              </div>
+              <div className="flex items-center w-full gap-x-1">
+                <Skeleton variant="text" sx={{ fontSize: '3rem', maxWidth: '80%', width: '500px' }} />
+                <Skeleton variant="text" sx={{ fontSize: '3rem', maxWidth: '100%', width: '50px' }} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className="pt-6">
+        <div className="container mx-auto px-2 md:px-12">
+          <div className="h-[58vh] flex justify-center items-center flex-col">
+            <Image src='/assets/img/bag.png' alt="bag" width={100} height={100} />
+            <p className="mt-3">{error}</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  if (products?.status !== 0) {
+    return (
+      <section className="pt-6">
+        <div className="container mx-auto px-2 md:px-12">
+          <div className="h-[58vh] flex justify-center items-center flex-col">
+            <Image src='/assets/img/bag.png' alt="bag" width={100} height={100} />
+            <p className="mt-3">{error}</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  // Main render
+  return (
+    <section className="py-6">
+      <div className="container mx-auto px-2 md:px-12">
+        <div className="flex flex-wrap gap-y-3">
+          {/* Product Images */}
+          <div className="w-full lg:w-[60%] xl:w-[50%] md:px-1.5">
+            <ProductDetailsImages productImg={products} />
+          </div>
+
+          {/* Product Details */}
+          <div className="w-full lg:w-[40%] xl:w-[50%] md:px-1.5 flex flex-col gap-y-2">
+            <div>
+              <span className="text-[13px] bg-[#313647] text-[#ffffff] font-semibold pt-1.5 pb-1 px-3 rounded-r-full uppercase">
+                {products?.product.brand}
+              </span>
+            </div>
+            <div>
+              <h1 className="text-[25px] lg:text-[30px] font-bold leading-tight">
+                {products?.product.name}
+              </h1>
+            </div>
+            {
+             review?.reviews?.length > 0 && (
+                <div className="flex items-center gap-x-2">
+                  {
+                    revLoading ? (
+                      <p>Loading...</p>
+                    ) : (
+                        <Rating
+                          name="half-rating-read"
+                          value={review?.ratingSummary?.averageRating || 0}
+                          precision={0.5}
+                          size="small"
+                          readOnly
+                        />
+                    )
+                  }
+                  <small className="text-gray-500">{review?.ratingSummary?.totalReviews} reviews</small>
+                </div>
+             )
+            }
+
+            <div className="max-w-full w-[500px]">
+              <p className="text-[15px] mb-2 uppercase font-semibold">Product Details</p>
+              <div
+                className="text-[15px] text-gray-500 line-clamp-2 prose prose-sm max-w-none"
+                dangerouslySetInnerHTML={{ __html: sanitizedDescription }}
+              />
+              <ProductMoreDetails
+                title={products?.product?.name}
+                bodyHtml={sanitizedDescription}
+              />
+            </div>
+
+            <div>
+              {renderPriceSection()}
+              <p className="text-[#ff7520] font-bold">inclusive of all taxes</p>
+            </div>
+            <div>
+              {renderColorSelector()}
+            </div>
+            <div>
+              {renderSizeSelector()}
+            </div>
+            <div>
+              {renderActionButtons()}
+            </div>
+          </div>
+        </div>
+        <div className="pt-6">
+          <DetailsTab 
+            features={products?.product?.features}
+            bodyHtml={sanitizedDescription}
+            review={review}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default ProductDetails;
