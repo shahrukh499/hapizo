@@ -10,7 +10,7 @@ export function useAddToCart() {
             addToCart(productId, size, colour, quantity, enqueueSnackbar),
         onSuccess: () => {
             // Refresh cart everywhere
-            queryClient.invalidateQueries(["cartItems"]);
+            queryClient.invalidateQueries({ queryKey: ["cartItems"] });
         },
         onError: (error) => {
             console.error("Add to cart failed:", error.message);

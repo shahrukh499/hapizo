@@ -18,7 +18,7 @@ import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder';
 import CardGiftcardIcon from '@mui/icons-material/CardGiftcard';
 import PersonOutlineOutlinedIcon from '@mui/icons-material/PersonOutlineOutlined';
 
-export default function AccountMenu(props) {
+function AccountMenu(props) {
   const [anchorEl, setAnchorEl] = React.useState(null);
   const { user } = useSelector((state) => state.authSlice);
   const open = Boolean(anchorEl);
@@ -144,3 +144,5 @@ export default function AccountMenu(props) {
     </React.Fragment>
   );
 }
+
+export default React.memo(AccountMenu) 

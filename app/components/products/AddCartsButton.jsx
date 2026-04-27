@@ -11,10 +11,11 @@ import { useAddToCart } from "@/app/cart/useAddToCart";
 
 
 
-function AddCartsButton({ products, productSize, productColor, btnStyle }) {
+function AddCartsButton({ productId, stock, productSize, productColor, btnStyle }) {
   const { enqueueSnackbar } = useSnackbar();
   const { user } = useSelector((state) => state.authSlice);
   const dispatch = useDispatch();
+  
 
   const { data: cart } = useCartItems(user);
   const addToCartMutation = useAddToCart();
@@ -22,8 +23,9 @@ function AddCartsButton({ products, productSize, productColor, btnStyle }) {
   // Check if already in cart
   const existingItem = cart?.cart?.items?.some(
     (item) =>
-      item?.products?._id === products && item?.productSize === productSize && item?.productColor === productColor
+      item?.products?._id === productId && item?.productSize === productSize && item?.productColor === productColor
   );
+  
 
   const handleCartButton = () => {
     if (!user) {
@@ -32,7 +34,7 @@ function AddCartsButton({ products, productSize, productColor, btnStyle }) {
     }
 
     addToCartMutation.mutate(
-      { productId: products, size: productSize, colour: productColor, quantity: 1, enqueueSnackbar },
+      { productId, size: productSize, colour: productColor, quantity: 1, enqueueSnackbar },
     );
   };
 
@@ -44,6 +46,14 @@ function AddCartsButton({ products, productSize, productColor, btnStyle }) {
             <LocalMallOutlinedIcon fontSize="small" /> Go to cart
           </Button>
         </Link>
+      ) : stock <= 0 ? (
+        <Button
+          sx={{...btnStyle, bgcolor:'#c1c1c1'}}
+          variant="outlined"
+          disabled
+        >
+          <span className="text-white font-semibold">Product out of stock</span>
+        </Button>
       ) : (
         <Button
           sx={btnStyle}

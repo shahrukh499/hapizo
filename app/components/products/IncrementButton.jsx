@@ -5,18 +5,16 @@ import { API_CONFIG, getApiUrl } from '@/app/utils/apiConfig';
 import { useDispatch } from 'react-redux';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { showSnackbar } from '../snackbar/snackbarSlice';
-import { useCartItems } from '@/app/cart/useCartItems';
 
-function IncrementButton({ productId, productSize }) {
+function IncrementButton({ productId, productSize, productColor }) {
   const dispatch = useDispatch();
-  const { data: cart } = useCartItems();
   const queryClient = useQueryClient();
   const handleIncrementApi = async (id) => {
     try {
       const payload = {
-        userId: cart?.cart?.userId,
         productId: id,
-        productSize: productSize
+        productSize: productSize,
+        productColor: productColor
       }
       const apiUri = getApiUrl(`${API_CONFIG.ENDPOINTS.INCREMENTCARTITEM}`);
       const requestOptions = API_CONFIG.createRequestOptions(

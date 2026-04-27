@@ -1,10 +1,7 @@
 import * as React from 'react';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
-import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
-import DialogContentText from '@mui/material/DialogContentText';
-import DialogTitle from '@mui/material/DialogTitle';
 import Slide from '@mui/material/Slide';
 import { useDispatch, useSelector } from 'react-redux';
 import { handleOtpModal, handleUserDetails } from './loginsignupSlice';
@@ -14,7 +11,6 @@ import { showSnackbar } from '../snackbar/snackbarSlice';
 import { setLocalStorageData, setUser } from '../header/authSile';
 import Image from 'next/image';
 import { setAuthCookie } from '@/app/utils/auth';
-import { handleOpenSignupModal } from '../header/popupSlice';
 
 const Transition = React.forwardRef(function Transition(props, ref) {
     return <Slide direction="up" ref={ref} {...props} />;
@@ -128,7 +124,7 @@ export default function OtpModal() {
             }
             return data;
         } catch (error) {
-            console.error(error.message || "somthing wrong")
+            throw error;
         }
     }
 

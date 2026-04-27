@@ -3,7 +3,6 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { API_CONFIG, getApiUrl } from "./utils/apiConfig";
 import AddCartsButton from "./components/products/AddCartsButton";
-import Link from "next/link";
 import { Splide, SplideSlide } from '@splidejs/react-splide';
 import CategoryTab from "./home/CategoryTab";
 import { useQuery } from "@tanstack/react-query";
@@ -12,8 +11,7 @@ import Showcase1 from "./home/Showcase1";
 import { Skeleton } from "@mui/material";
 
 export default function Home() {
-  /* const [products, setProducts] = useState([]) */
-  const [productSize, setProductSize] = useState('M')
+
   const fetchAllProducts = async () => {
     const apiUri = getApiUrl(API_CONFIG.ENDPOINTS.ALLPRODUCTS);
     const requestOptions = API_CONFIG.createRequestOptions(
@@ -41,6 +39,7 @@ export default function Home() {
     staleTime: 1000 * 60 * 60, // 1 hour
     refetchOnWindowFocus: false,
   });
+
 
   return (
     <section>

@@ -108,7 +108,7 @@ function Showcase1() {
                                     </Link>
                                 ) : (
                                     // ✅ Fallback block when item[1] is missing
-                                    <Link href="/">
+                                    <Link href="/shirt?category=tshirt">
                                         <Image
                                             src="/assets/img/coming-soon-800X400.webp"
                                             alt="Fallback Image"

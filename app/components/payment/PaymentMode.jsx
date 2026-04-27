@@ -90,8 +90,20 @@ export default function PaymentMode() {
       if (appliedCoupon) {
         dispatch(removeCoupon());
       }
-      queryClient.invalidateQueries(["cartItems"]);
+      // Clear cart instantly in UI (cart page + navbar badge).
+      queryClient.setQueryData(["cartItems"], (oldData) => {
+        if (!oldData) return oldData;
+        return {
+          ...oldData,
+          cart: {
+            ...(oldData.cart || {}),
+            items: [],
+          },
+        };
+      });
       router.push('/order-success');
+      // Refresh server state in background without blocking button/loading state.
+      queryClient.invalidateQueries({ queryKey: ["cartItems"] });
     },
     onError: (error) => {
       dispatch(showSnackbar({ message: error.message, variant: "error" }))

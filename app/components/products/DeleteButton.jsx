@@ -29,10 +29,28 @@ function DeleteButton({ id }) {
 
   const mutation = useMutation({
     mutationFn: deleteCartItem,
-    onSuccess: (data) => {
+    onSuccess: (data, deletedCartItemId) => {
       // ✅ show success message
       dispatch(showSnackbar({ message: data.message, variant: "success" }));
-      // ✅ refetch cart items
+
+      // ✅ optimistic-like cache sync so UI updates immediately
+      queryClient.setQueriesData({ queryKey: ["cartItems"] }, (oldData) => {
+        if (!oldData?.cart?.items) return oldData;
+
+        const updatedItems = oldData.cart.items.filter(
+          (item) => item?._id !== deletedCartItemId
+        );
+
+        return {
+          ...oldData,
+          cart: {
+            ...oldData.cart,
+            items: updatedItems,
+          },
+        };
+      });
+
+      // ✅ keep server and client cache in sync
       queryClient.invalidateQueries({ queryKey: ["cartItems"] });
     },
     onError: (error) => {

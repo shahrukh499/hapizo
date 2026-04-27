@@ -7,46 +7,46 @@ import { useQuery } from '@tanstack/react-query';
 import { Skeleton } from '@mui/material';
 
 function Banner() {
-    const fetchBanner = async () => {
-        const apiUri = getApiUrl(API_CONFIG.ENDPOINTS.BANNER);
-        const requestOptions = API_CONFIG.createRequestOptions(
-          API_CONFIG.HTTP_METHODS.GET
-        );
-    
-        const response = await fetch(apiUri, requestOptions);
-        const data = await response.json();
-    
-        if (!response.ok) {
-          throw new Error(data.message || "Failed to fetch products");
-        }
-    
-        return data;
-      };
+  const fetchBanner = async () => {
+    const apiUri = getApiUrl(API_CONFIG.ENDPOINTS.BANNER);
+    const requestOptions = API_CONFIG.createRequestOptions(
+      API_CONFIG.HTTP_METHODS.GET
+    );
 
-      const { data: banner, isLoading, error } = useQuery({
-        queryKey: ["Banner"],
-        queryFn: fetchBanner,
-        staleTime: 1000 * 60 * 60, // 1 hour
-        refetchOnWindowFocus: false,
-      });
+    const response = await fetch(apiUri, requestOptions);
+    const data = await response.json();
 
-      if(error){
-        return(
-          <div className='flex justify-center flex-col bg-[#f1eded] h-[400px]'>
-            <p className=' text-center '>Something went wrong: {error.message || error.toString()}</p>
-          </div>
-        )
-      }
+    if (!response.ok) {
+      throw new Error(data.message || "Failed to fetch products");
+    }
 
-      if(isLoading){
-        return(
-          <Skeleton variant="rectangular" animation="wave" width={`100%`} height={500} />
-        )
-      }
-      
+    return data;
+  };
+
+  const { data: banner, isLoading, error } = useQuery({
+    queryKey: ["Banner"],
+    queryFn: fetchBanner,
+    staleTime: 1000 * 60 * 60, // 1 hour
+    refetchOnWindowFocus: false,
+  });
+
+  if (error) {
+    return (
+      <div className='flex justify-center flex-col bg-[#f1eded] h-[400px]'>
+        <p className=' text-center '>Something went wrong: {error.message || error.toString()}</p>
+      </div>
+    )
+  }
+
+  if (isLoading) {
+    return (
+      <Skeleton variant="rectangular" animation="wave" width={`100%`} height={500} />
+    )
+  }
+
   return (
     <div>
-        <Splide
+      <Splide
         options={{
           rewind: true,
           gap: '1rem',
@@ -67,7 +67,7 @@ function Banner() {
               )
             })
 
-          ): (
+          ) : (
             <p>Empty Banner</p>
           )
         }

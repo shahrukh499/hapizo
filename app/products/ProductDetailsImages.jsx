@@ -8,8 +8,8 @@ function ProductDetailsImages(props) {
     const mainRef = useRef(null);
     const thumbsRef = useRef(null);
 
-    const {productImg} = props
-    
+    const { productName, images = [] } = props
+
 
     const mainOptions = {
         arrows: false,
@@ -17,7 +17,7 @@ function ProductDetailsImages(props) {
         perPage: 1,
         perMove: 1,
         pagination: false,
-        height: '27.8125rem',
+        height: '39.8125rem',
         breakpoints: {
             767: {
                 height: '100%',
@@ -28,9 +28,10 @@ function ProductDetailsImages(props) {
     const thumbsOptions = {
         arrows: false,
         direction: 'ttb', // vertical direction
-        height: '27.8125rem',
+        height: '39.8125rem',
         fixedWidth: 80,
         fixedHeight: 80,
+        gap: '.2rem',
         isNavigation: true,
         pagination: false,
         cover: true,
@@ -43,10 +44,12 @@ function ProductDetailsImages(props) {
     };
 
     useEffect(() => {
-        if (mainRef.current && thumbsRef.current && thumbsRef.current.splide) {
-            mainRef.current.sync(thumbsRef.current.splide);
-        }
-    }, []);
+        if (!mainRef.current || !thumbsRef.current?.splide) return;
+
+        // Keep main and thumbnail sliders linked after variant image updates.
+        mainRef.current.sync(thumbsRef.current.splide);
+        mainRef.current.go(0);
+    }, [images]);
     return (
         <div className='flex flex-col-reverse md:flex-row gap-1 max-w-full w-[620px]'>
             {/* Thumbnail Navigation Slider */}
@@ -55,12 +58,10 @@ function ProductDetailsImages(props) {
                 ref={thumbsRef}
                 aria-label="The carousel with thumbnails. Selecting a thumbnail will change the main carousel"
             >
-                {productImg?.product.images.map((slide, i) => {
-                    const altText =
-                        productImg?.product?.imageAlt?.[i] ||
-                        `${productImg?.product?.name || "product"} image ${i + 1}`;
+                {images.map((slide, i) => {
+                    const altText = `${productName || "product"} image ${i + 1}`;
                     return (
-                        <SplideSlide key={i}>
+                        <SplideSlide key={`${slide}-${i}`}>
                             <Image src={slide} alt={altText} width={500} height={500} />
                         </SplideSlide>
                     );
@@ -72,13 +73,11 @@ function ProductDetailsImages(props) {
                 ref={mainRef}
                 aria-labelledby="thumbnail-slider-example"
             >
-                {productImg?.product.images.map((slide, i) => {
-                    const altText =
-                        productImg?.product?.imageAlt?.[i] ||
-                        `${productImg?.product?.name || "product"} image ${i + 1}`;
+                {images.map((slide, i) => {
+                    const altText = `${productName || "product"} image ${i + 1}`;
                     return (
-                        <SplideSlide key={i}>
-                            <Image src={slide} alt={altText} width={500} height={500} />
+                        <SplideSlide key={`${slide}-${i}`}>
+                            <Image src={slide} alt={altText} width={540} height={720} />
                         </SplideSlide>
                     );
                 })}

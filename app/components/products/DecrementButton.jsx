@@ -1,23 +1,20 @@
 import { IconButton } from '@mui/material'
 import React from 'react'
 import RemoveIcon from '@mui/icons-material/Remove';
-import { useDispatch, useSelector } from 'react-redux';
-import { handleGetCartItems } from '@/app/cart/cartSlice';
+import { useDispatch } from 'react-redux';
 import { API_CONFIG, getApiUrl } from '@/app/utils/apiConfig';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useCartItems } from '@/app/cart/useCartItems';
 import { showSnackbar } from '../snackbar/snackbarSlice';
 
-function DecrementButton({productSize, productId}) {
-  const { data: cart } = useCartItems();
+function DecrementButton({ productSize, productId, productColor, currentQty, cartItemId }) {
   const queryClient = useQueryClient();
   const dispatch = useDispatch();
-  const handleDecrementApi = async (id) => {
+  const handleDecrementApi = async ({ id }) => {
     try {
       const payload = {
-        userId: cart?.cart?.userId,
         productId: id,
-        productSize: productSize
+        productSize: productSize,
+        productColor: productColor
       }
       const apiUri = getApiUrl(`${API_CONFIG.ENDPOINTS.DECREMENTCARTITEM}`);
       const requestOptions = API_CONFIG.createRequestOptions(
@@ -37,17 +34,52 @@ function DecrementButton({productSize, productId}) {
 
   const mutation = useMutation({
     mutationFn: handleDecrementApi,
-    onSuccess: (data)=>{
-        dispatch(showSnackbar({message: data.message, variant: "success"}));
-        queryClient.invalidateQueries({queryKey: ["cartItems"]})
+    onSuccess: (data, variables) => {
+      dispatch(showSnackbar({ message: data.message, variant: "success" }));
+
+      queryClient.setQueriesData({ queryKey: ["cartItems"] }, (oldData) => {
+        if (!oldData?.cart?.items) return oldData;
+
+        const updatedItems = oldData.cart.items
+          .map((item) => {
+            const isSameItem =
+              (cartItemId && item?._id === cartItemId) ||
+              (
+                item?._id === variables?.id &&
+                item?.productSize === productSize &&
+                item?.productColor === productColor
+              );
+
+            if (!isSameItem) return item;
+
+            const nextQty = (item?.quantity ?? currentQty ?? 1) - 1;
+            if (nextQty <= 0) return null;
+
+            return {
+              ...item,
+              quantity: nextQty,
+            };
+          })
+          .filter(Boolean);
+
+        return {
+          ...oldData,
+          cart: {
+            ...oldData.cart,
+            items: updatedItems,
+          },
+        };
+      });
+
+      queryClient.invalidateQueries({ queryKey: ["cartItems"] });
     },
-    onError:(error)=>{
-      dispatch(showSnackbar({message: error.message, variant: "error"}))
+    onError: (error) => {
+      dispatch(showSnackbar({ message: error.message, variant: "error" }));
     }
   })
 
   return (
-    <IconButton onClick={() => mutation.mutate(productId)}>
+    <IconButton onClick={() => mutation.mutate({ id: productId })}>
       <RemoveIcon sx={{ color: "#9c27b0" }} fontSize="small" />
     </IconButton>
   )

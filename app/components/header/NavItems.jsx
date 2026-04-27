@@ -1,5 +1,5 @@
 import Link from "next/link";
-import React from "react";
+import React, { memo } from "react";
 import { useNavbarData } from "./useNavbarData";
 import { Box, Skeleton } from "@mui/material";
 
@@ -55,4 +55,4 @@ function NavItems() {
   );
 }
 
-export default NavItems;
+export default memo(NavItems) ;

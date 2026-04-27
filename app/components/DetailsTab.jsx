@@ -3,14 +3,10 @@ import PropTypes from 'prop-types';
 import Tabs from '@mui/material/Tabs';
 import Tab from '@mui/material/Tab';
 import Box from '@mui/material/Box';
-import { Avatar, IconButton, Rating } from '@mui/material';
+import { Avatar, Rating } from '@mui/material';
 import Image from 'next/image';
-import ThumbUpOutlinedIcon from '@mui/icons-material/ThumbUpOutlined';
-import ThumbDownOffAltIcon from '@mui/icons-material/ThumbDownOffAlt';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { showSnackbar } from './snackbar/snackbarSlice';
 import { useDispatch } from 'react-redux';
-import { API_CONFIG, getApiUrl } from '../utils/apiConfig';
+import LikeDisLikeReviews from './LikeDislikeReviews';
 
 function CustomTabPanel(props) {
   const { children, value, index, ...other } = props;
@@ -43,76 +39,13 @@ function a11yProps(index) {
 
 const DetailsTab = ({ bodyHtml, features, review }) => {
   const [value, setValue] = React.useState(0);
-  const dispatch = useDispatch()
   const handleChange = (event, newValue) => {
     setValue(newValue);
   };
 
-  //console.log(review, 'review')
+  console.log(review, 'review')
 
-  const handleReviewLike = async (reviewId) => {
-    const apiUri = getApiUrl(`${API_CONFIG.ENDPOINTS.REVIEWLIKE}/${reviewId}/helpful`);
-    const requestOptions = API_CONFIG.createRequestOptions(
-      API_CONFIG.HTTP_METHODS.POST
-    );
-
-    const response = await fetch(apiUri, requestOptions);
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to fetch products");
-    }
-
-    return data;
-  };
-
-  const handleReviewDislike = async (reviewId) => {
-    const apiUri = getApiUrl(`${API_CONFIG.ENDPOINTS.REVIEWLIKE}/${reviewId}/dislike`);
-    const requestOptions = API_CONFIG.createRequestOptions(
-      API_CONFIG.HTTP_METHODS.POST
-    );
-
-    const response = await fetch(apiUri, requestOptions);
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || "Failed to fetch products");
-    }
-
-    return data;
-  };
-
-  const mutationLike = useMutation({
-    mutationFn: handleReviewLike,
-    onSuccess: (data) => {
-      dispatch(showSnackbar({
-        message: data?.message || "Helpfull Review",
-        variant: "success"
-      }));
-    },
-    onError: (error) => {
-      dispatch(showSnackbar({
-        message: error?.message || "Failed to submit review",
-        variant: "error"
-      }));
-    }
-  })
-
-  const mutationDislike = useMutation({
-    mutationFn: handleReviewDislike,
-    onSuccess: (data) => {
-      dispatch(showSnackbar({
-        message: data?.message || "Marked as not helpful",
-        variant: "success"
-      }));
-    },
-    onError: (error) => {
-      dispatch(showSnackbar({
-        message: error?.message || "Failed to submit review",
-        variant: "error"
-      }));
-    }
-  })
+  
 
   const ratingBars = React.useMemo(() => {
     return [5, 4, 3, 2, 1].map((star) => (
@@ -161,23 +94,11 @@ const DetailsTab = ({ bodyHtml, features, review }) => {
                 </div>
               )
             }
-            <div>
-              <p className='font-semibold'>Was this helpful?</p>
-              <div className='flex items-center gap-x-3'>
-                <div className='flex items-center'>
-                  <IconButton onClick={() => mutationLike.mutate(rev._id)}>
-                    <ThumbUpOutlinedIcon />
-                  </IconButton>
-                  <span className='text-[16px]'>1</span>
-                </div>
-                <div className='flex items-center'>
-                  <IconButton onClick={() => mutationDislike.mutate(rev._id)}>
-                    <ThumbDownOffAltIcon />
-                  </IconButton>
-                  <span className='text-[16px]'>1</span>
-                </div>
-              </div>
-            </div>
+            <LikeDisLikeReviews
+              reviewId={rev._id}
+              like={rev?.helpfulVotes}
+              dislike={rev?.dislikeVotes}
+            />
           </div>
         )
       })
@@ -197,7 +118,7 @@ const DetailsTab = ({ bodyHtml, features, review }) => {
       </Box>
       <CustomTabPanel value={value} index={0}>
         <div
-          className="text-[15px] text-gray-500 line-clamp-2 prose prose-sm max-w-none"
+          className="text-[15px] text-gray-500 prose prose-sm max-w-none"
           dangerouslySetInnerHTML={{ __html: bodyHtml }}
         />
       </CustomTabPanel>

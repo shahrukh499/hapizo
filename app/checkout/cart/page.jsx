@@ -18,6 +18,9 @@ function Cart() {
   // ✅ TanStack Query for cart
   const { data: cart, isLoading, isError } = useCartItems(user);
 
+  //console.log(cart,'cart');
+  
+
   useEffect(() => {
     setIsClient(true);
   }, []);
@@ -107,14 +110,14 @@ function Cart() {
           >
             <CartCard
               id={item?._id}
-              name={item?.products?.name}
-              img={item?.products?.images[0]}
-              price={item?.products?.price}
+              name={item?.name}
+              img={item?.image}
+              price={item?.price}
               qty={item?.quantity}
-              productId={item?.products?._id}
+              productId={item?.productId}
               productSize={item?.productSize}
               productColor={item?.productColor}
-              discount={item?.products?.discount}
+              discount={item?.discount}
             />
           </div>
         ))}
@@ -172,8 +175,6 @@ function Cart() {
 
         {isLoading ? (
           renderLoadingState()
-        ) : isError ? (
-          <p className="text-red-600">Error: {Error.message}</p>
         ) : cart?.cart?.items?.length > 0 ? (
           renderCartItems()
         ) : (

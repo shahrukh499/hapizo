@@ -1,21 +1,21 @@
 "use client";
-import { Box, Button } from "@mui/material";
+import { Button } from "@mui/material";
 import React, { useState } from "react";
-import { useDispatch } from "react-redux";
+/* import { useDispatch } from "react-redux";
 import { API_CONFIG, getApiUrl } from "../utils/apiConfig";
 import { showSnackbar } from "../components/snackbar/snackbarSlice";
-import { useCartItems } from "./useCartItems";
+import { useCartItems } from "./useCartItems"; */
 import { useRouter } from "next/navigation";
 import PaymentDetails from "../components/checkoutDetails/PaymentDetails";
-import Coupons from "./Coupons";
-
+/* import Coupons from "./Coupons";
+ */
 function Subtotal() {
-  const [code, setCode] = useState("");
+/*   const [code, setCode] = useState("");
   const [finalPrize, setFinalPrize] = useState("");
   const [appliedCode, setAppliedCode] = useState("");
   const [discountValue, setDiscountValue] = useState(0);
   const { data: cart } = useCartItems();
-  const dispatch = useDispatch();
+  const dispatch = useDispatch(); */
   const routes = useRouter();
 
 

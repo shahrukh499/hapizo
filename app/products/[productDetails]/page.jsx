@@ -31,6 +31,9 @@ function ProductDetails() {
   const slug = usePathname();
   const productUrl = slug.split("/")[2];
 
+  //console.log(productUrl,'slug');
+  
+
   // Data fetching
   useEffect(() => {
     const fetchProductDetails = async () => {
@@ -55,24 +58,18 @@ function ProductDetails() {
 
         if (data.status === API_CONFIG.STATUS_CODES.SUCCESS) {
           setProducts(data);
+          const firstVariant = data?.response?.variants?.[0];
+          setColor(firstVariant?.color?.name || null);
 
-          // COLOR: auto-select if only one color
+          const firstVariantSizes = firstVariant?.sizes || [];
           if (
-            Array.isArray(data.product?.colors) &&
-            data.product.colors.length === 1 &&
-            data.product.colors[0].name
+            firstVariantSizes.length === 1 &&
+            firstVariantSizes[0].label &&
+            firstVariantSizes[0].label.replace(/\s+/g, "").toLowerCase() === "onesize"
           ) {
-            setColor(data.product.colors[0].name);
-          }
-
-          // SIZE: auto-select if only one size and it's "one size"
-          if (
-            Array.isArray(data.product?.sizes) &&
-            data.product.sizes.length === 1 &&
-            data.product.sizes[0].label &&
-            data.product.sizes[0].label.replace(/\s+/g, '').toLowerCase() === "onesize"
-          ) {
-            setSize(data.product.sizes[0].label); // set to the exact label
+            setSize(firstVariantSizes[0].label);
+          } else {
+            setSize(null);
           }
         } else {
           setError("Product not found");
@@ -105,7 +102,7 @@ function ProductDetails() {
   };
 
   const { data: review, isLoading : revLoading } = useQuery({
-    queryKey: ["review"],
+    queryKey: ["reviewKey", productUrl],
     queryFn: handleProdutsReview,
     refetchOnWindowFocus: false,
   });
@@ -130,55 +127,98 @@ function ProductDetails() {
     textTransform: 'capitalize'
   }
 
+  const product = products?.response;
+  const variants = product?.variants || [];
+  const getColorValue = (variantColor) => {
+    if (!variantColor) return null;
+    if (typeof variantColor === "string") return variantColor;
+    return variantColor.name || null;
+  };
+  const activeVariant = useMemo(() => {
+    if (!variants.length) return null;
+    return (
+      variants.find((variant) => getColorValue(variant?.color) === color) || variants[0]
+    );
+  }, [variants, color]);
+  const selectedColorValue = getColorValue(activeVariant?.color) || color;
+
+  useEffect(() => {
+    if (!activeVariant) {
+      setSize(null);
+      return;
+    }
+
+    const activeSizes = activeVariant.sizes || [];
+    const hasSelectedSize = activeSizes.some((item) => item.label === size);
+    if (hasSelectedSize) return;
+
+    if (
+      activeSizes.length === 1 &&
+      activeSizes[0].label &&
+      activeSizes[0].label.replace(/\s+/g, "").toLowerCase() === "onesize"
+    ) {
+      setSize(activeSizes[0].label);
+    } else {
+      setSize(null);
+    }
+  }, [activeVariant, size]);
+
   // Helper functions
   const renderPriceSection = () => (
     <div className="flex items-center gap-x-2">
       <span className="text-[25px] font-semibold">
-        ₹{products?.product.price}
+        ₹{activeVariant?.price || 0}
       </span>
-      <span className="text-gray-400 line-through">
-        ₹{parseInt(products?.product.price * (products?.product.discount / 100) + products?.product.price)}
-      </span>
-      <span className="bg-[#313647] text-[#ffffff] text-[13px] font-semibold pt-[3px] px-4 rounded-br-full">
-        {products?.product.discount}% OFF
-      </span>
+      {product?.discount ? (
+        <>
+          <span className="text-gray-400 line-through">
+            ₹
+            {parseInt(
+              activeVariant?.price * (product.discount / 100) + activeVariant?.price
+            )}
+          </span>
+          <span className="bg-[#313647] text-[#ffffff] text-[13px] font-semibold pt-[3px] px-4 rounded-br-full">
+            {product.discount}% OFF
+          </span>
+        </>
+      ) : null}
     </div>
   );
 
   const sanitizedDescription = useMemo(() => {
-    if (!products?.product?.description) return "";
-    return DOMPurify.sanitize(products.product.description);
-  }, [products?.product?.description]);
+    if (!product?.description) return "";
+    return DOMPurify.sanitize(product.description);
+  }, [product?.description]);
 
   const renderColorSelector = () => {
-    if (!products?.product.colors) return null;
+    if (!variants.length) return null;
 
     return (
       <div className="max-w-full">
         <p className="text-[15px] mb-2 uppercase font-semibold">More Colors</p>
         <div className="flex gap-2">
-          {products.product.colors.map((clr, idx) => (
-            <div key={clr._id || idx} className="flex flex-col items-center">
-              <Tooltip title={clr.name} placement="top-start">
+          {variants.map((variant, idx) => (
+            <div key={variant._id || idx} className="flex flex-col items-center">
+              <Tooltip title={getColorValue(variant?.color) || "Color"} placement="top-start">
                 <button
                   type="button"
-                  onClick={() => setColor(clr.name)}
+                  onClick={() => setColor(getColorValue(variant?.color))}
                   style={{
-                    outline: color === clr.name ? '2px solid #313647' : '1px solid #bdbdbd',
+                    outline: color === getColorValue(variant?.color) ? '2px solid #313647' : '1px solid #bdbdbd',
                     borderRadius: '5px',
                     width: 50,
                     height: 50,
-                    background: `url(${clr.image}) center/cover, #fff`,
+                    background: `url(${variant?.color?.image || ""}) center/cover, ${variant?.color?.hex || "#fff"}`,
                     border: 'none',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    boxShadow: color === clr.name ? '0 0 0 2px #313647' : 'none',
+                    boxShadow: color === getColorValue(variant?.color) ? '0 0 0 2px #313647' : 'none',
                   }}
-                  aria-label={clr.name}
+                  aria-label={getColorValue(variant?.color) || "Color"}
                 >
-                  <span className="sr-only">{clr.name}</span>
+                  <span className="sr-only">{getColorValue(variant?.color) || "Color"}</span>
                 </button>
               </Tooltip>
             </div>
@@ -196,8 +236,9 @@ function ProductDetails() {
         exclusive
         onChange={handleSizeSelection}
         aria-label="size selection"
+        sx={{display:'block'}}
       >
-        {products?.product.sizes.map((ele, i) => (
+        {(activeVariant?.sizes || []).map((ele, i) => (
           <ToggleButton
             key={i}
             value={ele.label}
@@ -207,6 +248,7 @@ function ProductDetails() {
               px: 3,
               py: 1,
               mr: 1,
+              mb:1,
               border: '1px solid',
               borderLeft: '1px solid #bdbdbd !important',
               borderColor: 'grey.400',
@@ -242,14 +284,13 @@ function ProductDetails() {
   const renderActionButtons = () => (
     <div className="max-w-full w-[500px] flex items-center gap-x-1">
       <AddCartsButton
-        products={products?.product?._id}
-        stock={products?.product?.stock}
+        productId={product?._id}
+        stock={activeVariant?.stock}
         productSize={size}
-        productColor={color}
-        disabled={(!!products?.product.colors && !color) || !size} // Require color if colors exist; otherwise as before
+        productColor={selectedColorValue}
         btnStyle={btnStyle}
       />
-      <WishlistButton productId={products?.product?._id} />
+      <WishlistButton productId={product?._id} />
     </div>
   );
 
@@ -321,19 +362,22 @@ function ProductDetails() {
         <div className="flex flex-wrap gap-y-3">
           {/* Product Images */}
           <div className="w-full lg:w-[60%] xl:w-[50%] md:px-1.5">
-            <ProductDetailsImages productImg={products} />
+            <ProductDetailsImages
+              productName={product?.name}
+              images={activeVariant?.images || []}
+            />
           </div>
 
           {/* Product Details */}
           <div className="w-full lg:w-[40%] xl:w-[50%] md:px-1.5 flex flex-col gap-y-2">
             <div>
               <span className="text-[13px] bg-[#313647] text-[#ffffff] font-semibold pt-1.5 pb-1 px-3 rounded-r-full uppercase">
-                {products?.product.brand}
+                {products?.response.brand}
               </span>
             </div>
             <div>
               <h1 className="text-[25px] lg:text-[30px] font-bold leading-tight">
-                {products?.product.name}
+                {products?.response.name}
               </h1>
             </div>
             {
@@ -360,11 +404,11 @@ function ProductDetails() {
             <div className="max-w-full w-[500px]">
               <p className="text-[15px] mb-2 uppercase font-semibold">Product Details</p>
               <div
-                className="text-[15px] text-gray-500 line-clamp-2 prose prose-sm max-w-none"
+                className="text-[15px] text-gray-500 line-clamp-1 prose prose-sm max-w-none"
                 dangerouslySetInnerHTML={{ __html: sanitizedDescription }}
               />
               <ProductMoreDetails
-                title={products?.product?.name}
+                title={products?.response?.name}
                 bodyHtml={sanitizedDescription}
               />
             </div>
@@ -386,7 +430,7 @@ function ProductDetails() {
         </div>
         <div className="pt-6">
           <DetailsTab 
-            features={products?.product?.features}
+            features={products?.response?.features}
             bodyHtml={sanitizedDescription}
             review={review}
           />

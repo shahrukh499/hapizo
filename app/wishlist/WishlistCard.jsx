@@ -55,7 +55,7 @@ function WishlistCard(props) {
                 </>
               )}
             </div>
-            <div className="mt-3">
+            {/* <div className="mt-3">
               <AddCartsButton
                 products={productId}
                 productSize={product.sizes?.[0]?.label || "onesize"}
@@ -71,7 +71,7 @@ function WishlistCard(props) {
                   borderRadius: '0',
                 }}
               />
-            </div>
+            </div> */}
           </div>
         </div>
       </div>

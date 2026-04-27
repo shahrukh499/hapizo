@@ -1,8 +1,8 @@
 import { API_CONFIG, getApiUrl } from "../utils/apiConfig";
 
-export const addToCart = async (products, productSize, productColor, quantity, enqueueSnackbar) => {
+export const addToCart = async (productId, productSize, productColor, quantity, enqueueSnackbar) => {
   const payload = {
-    products,
+    productId,
     quantity,
     productSize,
     productColor

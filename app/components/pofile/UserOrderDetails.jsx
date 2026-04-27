@@ -1,8 +1,9 @@
 import { API_CONFIG, getApiUrl } from '@/app/utils/apiConfig';
-import { Skeleton } from '@mui/material';
+import { Button, Skeleton } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import Image from 'next/image';
 import React from 'react'
+import Review from './Review';
 
 export default function UserOrderDetails() {
 
@@ -29,6 +30,11 @@ export default function UserOrderDetails() {
         refetchOnWindowFocus: false,
     });
 
+    //console.log(orders,'order');
+    
+
+
+
     return (
         <div>
             <div className="mb-5">
@@ -44,18 +50,120 @@ export default function UserOrderDetails() {
                                 return (
                                     <div key={i} className='bg-gray-200 my-3 rounded p-3'>
                                         <div>
-                                            <p>{ord.status}</p>
+                                            {
+                                                ord.status === "confirmed" ? (
+                                                    <div className='flex items-center gap-x-2'>
+                                                        <Image src="/assets/img/confirmed.png" alt='' width={45} height={45} />
+                                                        <div>
+                                                            <p className='capitalize font-semibold text-[18px] text-[#05d134] leading-tight'>confirmed</p>
+                                                            <p className='text-[14px]'>
+                                                                Arrived By{" "}
+                                                                {new Date(
+                                                                    new Date(ord.createdAt).setDate(
+                                                                        new Date(ord.createdAt).getDate() + 5
+                                                                    )
+                                                                ).toLocaleDateString("en-IN", {
+                                                                    day: "numeric",
+                                                                    month: "short",
+                                                                })}
+                                                                {" - "}
+                                                                {new Date(
+                                                                    new Date(ord.createdAt).setDate(
+                                                                        new Date(ord.createdAt).getDate() + 9
+                                                                    )
+                                                                ).toLocaleDateString("en-IN", {
+                                                                    day: "numeric",
+                                                                    month: "short",
+                                                                })}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                ) : ord.status === "pending" ? (
+                                                    <div>
+                                                        <p>Pending</p>
+                                                    </div>
+                                                ) : ord.status === "cancelled" ? (
+                                                    <div className='flex items-center gap-x-2'>
+                                                        <Image src="/assets/img/cancel.png" alt='' width={45} height={45} />
+                                                        <div>
+                                                            <p className='capitalize font-semibold text-[18px] text-[#f64437] leading-tight'>cancelled</p>
+                                                            <p>
+                                                                On{" "}
+                                                                {new Date(
+                                                                    new Date(ord.createdAt).setDate(
+                                                                        new Date(ord.createdAt).getDate()
+                                                                    )
+                                                                ).toLocaleDateString("en-IN", {
+                                                                    day: "numeric",
+                                                                    month: "short",
+                                                                    year: "numeric",
+                                                                })}
+                                                                {" "} as per your request
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                ) : ord.status === "delivered" ? (
+                                                    <div className='flex items-center gap-x-2'>
+                                                        <Image src="/assets/img/booking.png" alt='' width={45} height={45} />
+                                                        <div>
+                                                            <p className='capitalize font-semibold text-[18px] text-[#05d134] leading-tight'>delivered</p>
+                                                            <p>
+                                                                On{" "}
+                                                                {new Date(ord.createdAt).toLocaleDateString("en-IN", {
+                                                                    day: "numeric",
+                                                                    month: "long",
+                                                                    year: "numeric",
+                                                                })}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                ) : ord.status === "returned" && (
+                                                    <div className='flex items-center gap-x-2'>
+                                                        <Image src="/assets/img/return.png" alt='' width={45} height={45} />
+                                                        <div>
+                                                            <p className='capitalize font-semibold text-[18px] text-[#f64437] leading-tight'>returned</p>
+                                                            <p>
+                                                                Your refund of <b>₹777.00</b> for the return has been processed successfully on{" "}
+                                                                {new Date(ord.createdAt).toLocaleDateString("en-IN", {
+                                                                    day: "numeric",
+                                                                    month: "long",
+                                                                    year: "numeric",
+                                                                })}
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                ) 
+                                            }
                                             {
                                                 ord.items.map((item, j) => {
                                                     return (
-                                                        <div key={j} className='bg-white p-3 my-3 rounded'>
-                                                            <Image src={item.image} alt='' width={100} height={100} />
-                                                            <p>{item.name}</p>
+                                                        <div key={j} className='bg-white shadow p-3 my-3 rounded'>
+                                                            <div className='flex gap-x-3'>
+                                                                <Image src={item.image} alt='' width={100} height={100} />
+                                                                <div>
+                                                                    <h3 className='text-[15px] font-semibold uppercase'>{item.brand}</h3>
+                                                                    <p>{item.name}</p>
+                                                                    <div className='flex items-center gap-x-2'>
+                                                                        <p>Color : {item.colors}</p>
+                                                                        <span className='text-gray-400'>|</span>
+                                                                        <p>Size : {item.productSize}</p>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
                                                         </div>
                                                     )
                                                 })
                                             }
                                         </div>
+                                        {
+                                            ord.status === "delivered" && (
+                                                <div>
+                                                    <Review
+                                                        productId={ord?.items[0]?.productId?._id}
+                                                    />
+                                                </div>
+                                            )
+                                        }
                                     </div>
                                 )
                             })

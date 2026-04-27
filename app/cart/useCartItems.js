@@ -1,12 +1,19 @@
+ "use client";
+
 import { useQuery } from "@tanstack/react-query";
+import { useSelector } from "react-redux";
 import { fetchCartItems } from "@/app/cart/cartApi";
 
-export function useCartItems(user) {
+export function useCartItems(userArg) {
+  const reduxUser = useSelector((state) => state.authSlice?.user);
+  const user = userArg ?? reduxUser;
+
   return useQuery({
-    queryKey: ["cartItems"],
+    queryKey: ["cartItems", user?._id ?? "guest"],
     queryFn: fetchCartItems,
-    enabled: !!user,              // only fetch if logged in
-    refetchOnWindowFocus: false,  // avoid refetch spam
-    staleTime: 1000 * 10,         // 10 sec cache
+    enabled: Boolean(user),
+    retry: false,
+    refetchOnWindowFocus: false,
+    staleTime: 1000 * 10,
   });
 }

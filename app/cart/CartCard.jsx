@@ -47,6 +47,9 @@ function CartCard(props) {
               <DecrementButton
                 productId={props.productId}
                 productSize={props.productSize}
+                productColor={props.productColor}
+                currentQty={props.qty}
+                cartItemId={props.id}
               />
               <input
                 readOnly
@@ -57,6 +60,7 @@ function CartCard(props) {
              <IncrementButton
                productId={props.productId}
                productSize={props.productSize}
+               productColor={props.productColor}
              />
             </div>
           </div>

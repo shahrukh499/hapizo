@@ -8,8 +8,8 @@ function PaymentDetails() {
     const { discount: couponDiscount, couponCode } = useSelector((state) => state.couponSlice);
     const cartTotalPrice = Array.isArray(cart?.cart?.items)
         ? cart.cart.items.reduce((acc, item) => {
-            const price = item?.products?.price || 0;
-            const discount = item?.products?.discount || 0;
+            const price = item?.price || 0;
+            const discount = item?.discount || 0;
             const totalmrp = price * (discount / 100) + price
             const quantity = item?.quantity || 1;
             return acc + totalmrp * quantity;
@@ -18,9 +18,9 @@ function PaymentDetails() {
 
     const totalDiscount = Array.isArray(cart?.cart?.items)
         ? cart.cart.items.reduce((acc, item) => {
-            const price = item?.products?.price || 0;
+            const price = item?.price || 0;
             const quantity = item?.quantity || 1;
-            const discountPercent = item?.products?.discount || 0;
+            const discountPercent = item?.discount || 0;
             const discountAmount = price * quantity * (discountPercent / 100);
             return acc + discountAmount;
         }, 0)

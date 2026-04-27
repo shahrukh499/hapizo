@@ -1,7 +1,6 @@
 "use client";
 import { API_CONFIG, getApiUrl } from "@/app/utils/apiConfig";
 import { Rating, Skeleton } from "@mui/material";
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import React from "react";
@@ -10,6 +9,9 @@ import BrandsFilter from "./filters/BrandsFilter";
 import CategoryFilter from "./filters/CategoryFilter";
 import PriceFilter from "./filters/PriceFilter";
 import { useQuery } from "@tanstack/react-query";
+import HoverSplide from "../components/HoverSplide";
+
+
 
 function ProductsByCatogery() {
   const searchParams = useSearchParams();
@@ -49,6 +51,9 @@ function ProductsByCatogery() {
     enabled: !!searchParams.toString(), // only run when params exist
     staleTime: 1000 * 60 * 5
   });
+
+  console.log(products, 'products');
+
 
   return (
     <section className="py-12">
@@ -96,56 +101,61 @@ function ProductsByCatogery() {
                 ))
               ) : products?.products?.length > 0 ? (
                 products?.products?.map((items, i) => (
-                  <div
-                    key={i}
-                    className="w-[50%] md:w-[33.33%] lg:w-[25%] lg:px-1.5"
-                  >
-                    <div className="lg:shadow border border-gray-100 px-3 py-3 h-full">
-                      <div>
-                        <Link href={`products/${items._id}`}>
-                          <Image
-                            className="w-full h-auto"
-                            src={items.images[0]}
-                            alt="list"
-                            height={400}
-                            width={500}
+                  items.isActive ? (
+                    <div
+                      key={i}
+                      className="w-[50%] md:w-[33.33%] lg:w-[25%] lg:px-1.5"
+                    >
+                      <div className="lg:shadow border border-gray-100 lg:rounded h-full">
+                        <div className='relative'>
+                          <HoverSplide
+                            thumbnails={items.thumbnails}
+                            slug={items.slug}
+                            eagerLoad={i === 0}
                           />
-                        </Link>
-                      </div>
-                      <div className="mt-1">
-                        <span className="capitalize text-[13px] text-gray-700">
-                          {items.brand}
-                        </span>
-                        <Link href={`products/${items._id}`}>
-                          <h3 className="text-[16px] font-semibold leading-tight line-clamp-2">
-                            {items.name}
-                          </h3>
-                        </Link>
-                        <div className="flex flex-wrap gap-y-1 items-center gap-x-2 my-2">
-                          <Rating
-                            name="half-rating-read"
-                            defaultValue={2.5}
-                            precision={0.5}
-                            size="small"
-                            readOnly
-                          />
-                          <small className="text-gray-500">42 reviews</small>
+                          {
+                            items.averageRating < 0 && (
+                              <div className='absolute top-0 left-0 bg-[#ddddddc6] pt-[2px] px-1 m-2 rounded flex items-center gap-x-2'>
+                                <span className='text-[13px] font-semibold'>{items.averageRating}<span className="w-5">⭐</span></span>
+                              </div>
+                            )
+                          }
                         </div>
-                        <div className="flex gap-x-1 items-center">
-                          <span className="font-semibold text-[13px] md:text-[14px]">
-                            Rs. {items.price}
+                        <div className="p-2">
+                          <span className="capitalize text-[13px] text-gray-700">
+                            {items.brand}
                           </span>
-                          <span className="text-gray-400 text-[12px] line-through flex items-center">
-                            <CurrencyRupeeIcon sx={{ fontSize: "12px" }} />
-                            {parseInt(
-                              items.price * (items.discount / 100) + items.price
-                            )}
-                          </span>
-                          <span className="text-[12px] text-purple-700">{`(${items.discount}% OFF)`}</span>
+                          <Link href={`products/${items.slug}`}>
+                            <h3 className="text-[16px] font-semibold leading-tight line-clamp-2">
+                              {items.name}
+                            </h3>
+                          </Link>
+                          <div className="flex flex-wrap gap-y-1 items-center gap-x-2 my-2">
+                            <Rating
+                              name="half-rating-read"
+                              defaultValue={2.5}
+                              precision={0.5}
+                              size="small"
+                              readOnly
+                            />
+                            <small className="text-gray-500">42 reviews</small>
+                          </div>
+                          <div className="flex gap-x-1 items-center">
+                            <span className="font-semibold text-[13px] md:text-[14px]">
+                              Rs. {items.displayPrice}
+                            </span>
+                            <span className="text-gray-400 text-[12px] line-through flex items-center">
+                              <CurrencyRupeeIcon sx={{ fontSize: "12px" }} />
+                              {parseInt(
+                                items.displayPrice * (items.discount / 100) + items.displayPrice
+                              )}
+                            </span>
+                            <span className="text-[12px] text-purple-700">{`(${items.discount}% OFF)`}</span>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
+                  ) : null
                 ))
               ) : (
                 !isLoading && <p>No products found.</p>
